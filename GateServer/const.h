@@ -1,0 +1,32 @@
+#pragma once
+// ============================================================================
+// day04 · const.h
+// 把本节所有 cpp 都要用到的 boost 头文件和"命名空间简称"集中在一个文件里。
+// 以后新建 .h / .cpp 只要 #include "const.h"，不用每次重复写一大堆 include。
+// ============================================================================
+#include <boost/beast/http.hpp>
+#include <boost/beast.hpp>
+#include <boost/asio.hpp>
+
+#include <cassert>
+#include <cctype>
+#include <chrono>
+#include <cstdlib>
+#include <functional>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <unordered_map>
+#include <utility>
+
+// 下面四个别名是 boost 官方 example 的写法，不是必须的，只是为了少打字：
+//   boost::beast            -> beast
+//   boost::beast::http      -> http
+//   boost::asio             -> net   (network 的意思)
+//   boost::asio::ip::tcp    -> tcp
+namespace beast = boost::beast;      // from <boost/beast.hpp>
+namespace http  = beast::http;       // from <boost/beast/http.hpp>
+namespace net   = boost::asio;       // from <boost/asio.hpp>
+using tcp       = boost::asio::ip::tcp;  // from <boost/asio/ip/tcp.hpp>
