@@ -4,6 +4,7 @@
 #include "httpmgr.h"
 #include <QDebug>
 #include <QJsonDocument>
+#include <QUrl>
 
 regist::regist(QWidget *parent)
     : QDialog(parent)
@@ -34,7 +35,12 @@ void regist::on_pushButton_Gain_clicked()
     QRegularExpression regex(R"((\w+)(\.|_)?(\w*)@(\w+)(\.(\w+))+)");
     bool match = regex.match(email).hasMatch(); // 执行正则表达式匹配
     if(match){
-        //发送http请求获取验证码
+        // day05 · 发送 http post 请求获取验证码，地址从 config.ini 读出的 gate_url_prefix 拼接
+        QJsonObject json_obj;
+        json_obj["email"] = email;
+        HttpMgr::GetInstance()->PostHttpReq(QUrl(gate_url_prefix + "/get_varifycode"),
+                                            json_obj, ReqId::ID_GET_VARIFY_CODE,
+                                            Modules::REGISTERMOD);
     }else{
         //提示邮箱不正确
         showTip(tr("邮箱地址不正确"),false);

@@ -112,7 +112,7 @@ void HttpConnection::Start()
 }
 
 // ---------------------------------------------------------------------------
-// HandleReq：本节只实现 GET，POST 留到下一节
+// HandleReq：day04 只有 GET，day05 补上 POST
 // ---------------------------------------------------------------------------
 void HttpConnection::HandleReq()
 {
@@ -138,11 +138,32 @@ void HttpConnection::HandleReq()
         return;
     }
 
+    // day05 · POST：把 target 显式转成 std::string 再查路由表
+    //（_request.target() 是 beast::string_view，不能隐式转 std::string）
+    if (_request.method() == http::verb::post) {
+        const auto target = _request.target();
+        const std::string path(target.data(), target.size());
+
+        bool success = LogicSystem::GetInstance()->HandlePost(path, shared_from_this());
+        if (!success) {
+            _response.result(http::status::not_found);
+            _response.set(http::field::content_type, "text/plain");
+            beast::ostream(_response.body()) << "url not found\r\n";
+            WriteResponse();
+            return;
+        }
+
+        _response.result(http::status::ok);
+        _response.set(http::field::server, "GateServer");
+        WriteResponse();
+        return;
+    }
+
     // 【教学补充，教程原文没有】其它 method 如果不回包，客户端会一直挂到 60 秒超时，
     // 初学者会以为"服务器卡死了"。这里直接回 400，行为可预期。
     _response.result(http::status::bad_request);
     _response.set(http::field::content_type, "text/plain");
-    beast::ostream(_response.body()) << "only GET is supported in day04\r\n";
+    beast::ostream(_response.body()) << "only GET/POST is supported\r\n";
     WriteResponse();
 }
 

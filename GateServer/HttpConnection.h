@@ -22,17 +22,18 @@ public:
     explicit HttpConnection(tcp::socket socket);
     void Start();
 
-    // 路由回调（LogicSystem 里注册的 lambda）通过这两个访问器写应答、读参数。
+    // 路由回调（LogicSystem 里注册的 lambda）通过这几个访问器写应答、读参数、读请求体。
     // 教程原文是 `friend class LogicSystem` 后直接摸私有成员；GCC 没问题，
     // 但个别 MSVC 版本对「友元成员函数里的 lambda 访问私有成员」会报 C2248，
     // 用公开访问器最稳，也更符合封装原则。friend 声明仍保留，方便对照教程。
     http::response<http::dynamic_body>& Response() { return _response; }
+    http::request<http::dynamic_body>& Request() { return _request; }  // day05：读 POST body
     const std::unordered_map<std::string, std::string>& GetParams() const { return _get_params; }
 
 private:
     void CheckDeadline();        // 启动/检查 60 秒超时定时器
     void WriteResponse();        // 异步回包 + 关闭写端
-    void HandleReq();            // 请求分发：GET -> LogicSystem
+    void HandleReq();            // 请求分发：GET / POST -> LogicSystem
     void PreParseGetParam();     // 把 /get_test?k=v&k2=v2 拆成 url + 参数表
 
     tcp::socket _socket;

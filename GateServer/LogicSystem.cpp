@@ -21,6 +21,32 @@ LogicSystem::LogicSystem()
         // 【小提醒】_get_params 是 unordered_map，回显的参数顺序不保证和 URL 里一致，
         // 这是哈希表的正常行为，不是 bug；想按 key 排序就把类型换成 std::map。
     });
+
+    // day05 · POST /get_varifycode
+    // 客户端「获取验证码」会发 {"email":"xxx@xx.com"}，这里解析后把 email 原样回显。
+    // 教程原文用 connection->_request / _response（友元直接摸私有成员），
+    // 本工程沿用 day04 的公开访问器，避开 MSVC「友元 + lambda」的 C2248 差异。
+    RegPost("/get_varifycode", [](std::shared_ptr<HttpConnection> connection) {
+        auto body_str = beast::buffers_to_string(connection->Request().body().data());
+        std::cout << "receive body is " << body_str << std::endl;
+        connection->Response().set(http::field::content_type, "text/json");
+
+        Json::Value  root;
+        Json::Value  src_root;
+        Json::Reader reader;
+        if (!reader.parse(body_str, src_root)) {
+            std::cout << "Failed to parse JSON data!" << std::endl;
+            root["error"] = ErrorCodes::Error_Json;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;  // 教程写 return true；本工程 HttpHandler 是 void，返回值会被丢弃
+        }
+
+        auto email = src_root["email"].asString();
+        std::cout << "email is " << email << std::endl;
+        root["error"] = ErrorCodes::Success;
+        root["email"] = src_root["email"];
+        beast::ostream(connection->Response().body()) << root.toStyledString();
+    });
 }
 
 LogicSystem::~LogicSystem() = default;
@@ -37,6 +63,23 @@ bool LogicSystem::HandleGet(std::string path, std::shared_ptr<HttpConnection> co
     // 先用 find 拿迭代器，既安全又少一次查找。
     auto it = _get_handlers.find(path);
     if (it == _get_handlers.end()) {
+        return false;
+    }
+
+    it->second(con);
+    return true;
+}
+
+void LogicSystem::RegPost(std::string url, HttpHandler handler)
+{
+    _post_handlers.insert(std::make_pair(std::move(url), std::move(handler)));
+}
+
+bool LogicSystem::HandlePost(std::string path, std::shared_ptr<HttpConnection> con)
+{
+    // 同 HandleGet：先 find 再调用，不用 operator[]（key 不存在会插入空 std::function）
+    auto it = _post_handlers.find(path);
+    if (it == _post_handlers.end()) {
         return false;
     }
 

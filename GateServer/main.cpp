@@ -34,7 +34,7 @@ int main()
         std::make_shared<CServer>(ioc, port)->Start();
 
         std::cout << "GateServer listening on http://localhost:" << port << std::endl;
-        std::cout << "try: /get_test and /get_test?key1=value1&key2=value2" << std::endl;
+        std::cout << "try: /get_test?key1=value1 and POST /get_varifycode {\"email\":\"a@b.com\"}" << std::endl;
 
         // run() 会一直阻塞，直到没有待处理的异步任务（或 ioc.stop()）。
         ioc.run();

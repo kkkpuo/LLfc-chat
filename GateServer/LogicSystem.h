@@ -24,8 +24,12 @@ public:
     bool HandleGet(std::string path, std::shared_ptr<HttpConnection> con);
     void RegGet(std::string url, HttpHandler handler);
 
+    // day05 · POST 路由（/get_varifycode 等）
+    bool HandlePost(std::string path, std::shared_ptr<HttpConnection> con);
+    void RegPost(std::string url, HttpHandler handler);
+
 private:
     LogicSystem();
-    std::map<std::string, HttpHandler> _post_handlers;  // 下一节 POST 用
-    std::map<std::string, HttpHandler> _get_handlers;   // 本节 GET 用
+    std::map<std::string, HttpHandler> _post_handlers;  // day05 POST 路由表
+    std::map<std::string, HttpHandler> _get_handlers;   // day04 GET 路由表
 };

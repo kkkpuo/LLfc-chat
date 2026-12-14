@@ -8,6 +8,11 @@
 #include <boost/beast.hpp>
 #include <boost/asio.hpp>
 
+// day05 新增：JsonCpp（解析 POST 请求的 JSON body）
+#include <json/json.h>
+#include <json/value.h>
+#include <json/reader.h>
+
 #include <cassert>
 #include <cctype>
 #include <chrono>
@@ -30,3 +35,11 @@ namespace beast = boost::beast;      // from <boost/beast.hpp>
 namespace http  = beast::http;       // from <boost/beast/http.hpp>
 namespace net   = boost::asio;       // from <boost/asio.hpp>
 using tcp       = boost::asio::ip::tcp;  // from <boost/asio/ip/tcp.hpp>
+
+// day05 · 业务错误码（写在应答 JSON 的 "error" 字段里，客户端 regist 读取）
+// 注意：和客户端 global.h 里的 ErrorCodes 是两套，各管各的工程。
+enum ErrorCodes {
+    Success = 0,
+    Error_Json = 1001,  // Json 解析错误
+    RPCFailed = 1002,   // RPC 请求错误（后续 grpc 章节用）
+};
