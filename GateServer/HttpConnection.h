@@ -19,8 +19,12 @@ class HttpConnection : public std::enable_shared_from_this<HttpConnection>
     friend class LogicSystem;
 
 public:
-    explicit HttpConnection(tcp::socket socket);
+    // day08：不再接收现成 socket，而是从 AsioIOServicePool 拿到一个 io_context 自建 socket，
+    // 由 CServer 通过 GetSocket() 把它交给 async_accept 填连接。
+    explicit HttpConnection(net::io_context& io_context);
     void Start();
+
+    tcp::socket& GetSocket() { return _socket; }
 
     // 路由回调（LogicSystem 里注册的 lambda）通过这几个访问器写应答、读参数、读请求体。
     // 教程原文是 `friend class LogicSystem` 后直接摸私有成员；GCC 没问题，

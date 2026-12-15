@@ -3,6 +3,7 @@
 // ============================================================================
 #include "LogicSystem.h"
 #include "HttpConnection.h"   // 回调里要用 connection->_response / _get_params 的完整定义
+#include "VerifyGrpcClient.h" // day07：/get_varifycode 改走 gRPC
 
 LogicSystem::LogicSystem()
 {
@@ -22,8 +23,9 @@ LogicSystem::LogicSystem()
         // 这是哈希表的正常行为，不是 bug；想按 key 排序就把类型换成 std::map。
     });
 
-    // day05 · POST /get_varifycode
-    // 客户端「获取验证码」会发 {"email":"xxx@xx.com"}，这里解析后把 email 原样回显。
+    // day07 · POST /get_varifycode
+    // 客户端「获取验证码」发 {"email":"xxx@xx.com"}；day05 只是把 email 原样回显，
+    // 本节改成通过 gRPC 调 VarifyServer 真正去发邮件，再把 RPC 的 error 回给客户端。
     // 教程原文用 connection->_request / _response（友元直接摸私有成员），
     // 本工程沿用 day04 的公开访问器，避开 MSVC「友元 + lambda」的 C2248 差异。
     RegPost("/get_varifycode", [](std::shared_ptr<HttpConnection> connection) {
@@ -43,7 +45,11 @@ LogicSystem::LogicSystem()
 
         auto email = src_root["email"].asString();
         std::cout << "email is " << email << std::endl;
-        root["error"] = ErrorCodes::Success;
+
+        // day07：同步 RPC。VarifyServer 还没实现（下一节），调用会失败并返回
+        // error = RPCFailed(1002)；服务端起来后这里就会拿到真实的 error / code。
+        message::GetVarifyRsp rsp = VerifyGrpcClient::GetInstance()->GetVarifyCode(email);
+        root["error"] = rsp.error();
         root["email"] = src_root["email"];
         beast::ostream(connection->Response().body()) << root.toStyledString();
     });

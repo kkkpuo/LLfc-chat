@@ -21,7 +21,7 @@ public:
     void Start();
 
 private:
-    tcp::acceptor      _acceptor;  // 监听 socket，绑在 0.0.0.0:port
-    net::io_context&   _ioc;       // 事件循环（引用，生命周期由 main 保证）
-    tcp::socket        _socket;    // 每次 accept 用的"临时工位"，接到连接后被 move 走
+    tcp::acceptor      _acceptor;  // 监听 socket，绑在 0.0.0.0:port（跑在主 io_context 上）
+    // day08：每个新连接的 socket 由 AsioIOServicePool 里的 io_context 创建，
+    // 所以这里不再需要自己的"临时工位" _socket。
 };

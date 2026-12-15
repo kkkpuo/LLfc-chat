@@ -75,8 +75,8 @@ std::string UrlDecode(const std::string& str)
 
 } // namespace
 
-HttpConnection::HttpConnection(tcp::socket socket)
-    : _socket(std::move(socket))
+HttpConnection::HttpConnection(net::io_context& io_context)
+    : _socket(io_context)
 {
 }
 

@@ -38,10 +38,14 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="D:\cppsoft\vs_demo\llfc_thirdparty.props" />
+    <!-- day07 新建的 gRPC 属性表（属性管理器里也能看到） -->
+    <Import Project="D:\cppsoft\vs_demo\llfc_grpc.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="D:\cppsoft\vs_demo\llfc_thirdparty.props" />
+    <!-- day07 新建的 gRPC 属性表（属性管理器里也能看到） -->
+    <Import Project="D:\cppsoft\vs_demo\llfc_grpc.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -57,12 +61,21 @@
       <WarningLevel>Level3</WarningLevel>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- day07：本机 gRPC 只有 Release(/MD) 静态库。Debug 配置若保留 _DEBUG，
+           CRT 头会强制 /DEFAULTLIB:msvcprtd 与 MDd_DynamicDebug，链接必报 LNK2038；
+           故 Debug 也统一用 /MD、并去掉 _DEBUG（_ITERATOR_DEBUG_LEVEL=0 在属性表已设）。 -->
+      <PreprocessorDefinitions>_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
+    <!-- day07：gRPC 静态库仍动态依赖 zlib.dll，拷到 exe 目录保证 F5 / 双击都能起 -->
+    <PostBuildEvent>
+      <Command>copy /Y "$(GrpcRoot)\bin\zlib.dll" "$(OutDir)"</Command>
+      <Message>Copy zlib.dll (gRPC runtime dependency)</Message>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -75,6 +88,10 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
+    <PostBuildEvent>
+      <Command>copy /Y "$(GrpcRoot)\bin\zlib.dll" "$(OutDir)"</Command>
+      <Message>Copy zlib.dll (gRPC runtime dependency)</Message>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="const.h" />
@@ -82,12 +99,28 @@
     <ClInclude Include="CServer.h" />
     <ClInclude Include="HttpConnection.h" />
     <ClInclude Include="LogicSystem.h" />
+    <!-- day07：配置管理 + gRPC 客户端 + protoc 生成的头文件 -->
+    <ClInclude Include="ConfigMgr.h" />
+    <ClInclude Include="VerifyGrpcClient.h" />
+    <!-- day08：io_context 线程池，提升并发 -->
+    <ClInclude Include="AsioIOServicePool.h" />
+    <ClInclude Include="message.grpc.pb.h" />
+    <ClInclude Include="message.pb.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="CServer.cpp" />
     <ClCompile Include="HttpConnection.cpp" />
     <ClCompile Include="LogicSystem.cpp" />
+    <ClCompile Include="ConfigMgr.cpp" />
+    <ClCompile Include="VerifyGrpcClient.cpp" />
+    <ClCompile Include="AsioIOServicePool.cpp" />
+    <ClCompile Include="message.grpc.pb.cc" />
+    <ClCompile Include="message.pb.cc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="message.proto" />
+    <None Include="config.ini" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />

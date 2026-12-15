@@ -1,28 +1,28 @@
 // ============================================================================
-// day04 · CServer.cpp
+// day08 · CServer.cpp —— 监听 + 把每条新连接分给 AsioIOServicePool 的一个 io_context
 // ============================================================================
 #include "CServer.h"
 #include "HttpConnection.h"
+#include "AsioIOServicePool.h"
 
 CServer::CServer(net::io_context& ioc, unsigned short port)
-    // 初始化列表的顺序要跟 .h 里的声明顺序一致，否则 MSVC/GCC 会给 reorder 警告。
     // acceptor(io_context, endpoint) 一步完成 socket() + bind() + listen()。
-    : _acceptor(ioc, tcp::endpoint(tcp::v4(), port)),
-      _ioc(ioc),
-      _socket(ioc)
+    : _acceptor(ioc, tcp::endpoint(tcp::v4(), port))
 {
 }
 
 void CServer::Start()
 {
-    // 【本节的第一个核心点】异步操作的"续命"惯用法：
-    // shared_from_this() 得到 self，被 lambda 捕获 -> 引用计数 +1
-    // -> 从 now 到回调执行完，CServer 对象一定不会被析构。
+    // shared_from_this() 续命：回调执行时 CServer 必须还活着
     auto self = shared_from_this();
 
-    // async_accept 立刻返回，真正的"接到连接"发生在 ioc.run() 的事件循环里。
-    // 第二个参数是回调，签名固定为 (boost::system::error_code)。
-    _acceptor.async_accept(_socket, [self](beast::error_code ec) {
+    // day08 · 不再用主 io_context 处理连接，而是从池子里轮询取一个
+    auto& io_context = AsioIOServicePool::GetInstance()->GetIOService();
+    std::shared_ptr<HttpConnection> new_con = std::make_shared<HttpConnection>(io_context);
+
+    // 把 new_con 的 socket 交给 acceptor 填连接；回调里 new_con 被捕获，
+    // 保证连接对象在 accept 完成前不会被析构。
+    _acceptor.async_accept(new_con->GetSocket(), [self, new_con](beast::error_code ec) {
         try {
             if (ec) {
                 // 出错就放弃这个连接，但服务器不能停，继续挂下一个 accept。
@@ -33,11 +33,8 @@ void CServer::Start()
 
             std::cout << "accept a new connection" << std::endl;
 
-            // 【本节的第二个核心点】move 语义移交所有权：
-            // _socket 里是刚接到的 TCP 连接，move 给 HttpConnection 之后，
-            // 这个 socket 就归那个连接对象管理；_socket 自己被"掏空"，
-            // 可以继续作为下一次 async_accept 的容器。
-            std::make_shared<HttpConnection>(std::move(self->_socket))->Start();
+            // 新连接的读写/业务回调都跑在它所属 io_context 的工作线程里
+            new_con->Start();
 
             // 继续监听下一个连接（链式异步，不是 while 循环）
             self->Start();

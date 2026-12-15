@@ -41,5 +41,9 @@ using tcp       = boost::asio::ip::tcp;  // from <boost/asio/ip/tcp.hpp>
 enum ErrorCodes {
     Success = 0,
     Error_Json = 1001,  // Json 解析错误
-    RPCFailed = 1002,   // RPC 请求错误（后续 grpc 章节用）
+    RPCFailed = 1002,   // RPC 请求错误（day07 起 gRPC 章节用）
 };
+
+// day08 · 配置改为单例：包含 const.h 后直接用 ConfigMgr::Inst()["Section"]["Key"]。
+// （day07 的全局 gCfgMgr 已删除；Inst() 内部静态局部变量保证只读一次 ini。）
+#include "ConfigMgr.h"
