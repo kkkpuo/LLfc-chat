@@ -49,15 +49,18 @@ DISTFILES += \
 # 这里 Debug / Release 都拷（教程只在 release），且用 Windows 反斜杠路径 + cmd，
 # 保证 Qt Creator(cmd) 和命令行 Git Bash(sh) 生成的 Makefile 都能执行。
 # 注意：本工程 DESTDIR 就是工程根，源文件已经在 exe 旁边，此时源=目标，
-# Windows copy 会报"文件不能复制到自身"，所以由 qmake 判断：路径相同就跳过；
+# Windows copy 会报"文件不能复制到自身"并返回 errorlevel 1，make 会误报
+# "Makefile.Debug:99: ...LLFC_chat.exe Error 1"（链接其实已成功）。
+# 所以用 qmake 先比「正斜杠原始路径」相同就跳过；注意不能拿反斜杠路径直接
+# equals()——qmake 会把 \ 当转义符，比较结果恒为不等（2026-12-15 踩过）。
 # 以后把 DESTDIR 改到 bin 之类的目录，拷贝命令会自动生效。
 win32 {
-    TargetConfig = $${PWD}/config.ini
-    TargetConfig = $$replace(TargetConfig, /, \\)
-    TargetFile = $${DESTDIR}/config.ini
-    TargetFile = $$replace(TargetFile, /, \\)
+    TargetConfigRaw = $${PWD}/config.ini
+    TargetFileRaw = $${DESTDIR}/config.ini
 
-    !equals(TargetConfig, TargetFile) {
+    !equals(TargetConfigRaw, $$TargetFileRaw) {
+        TargetConfig = $$replace(TargetConfigRaw, /, \\)
+        TargetFile = $$replace(TargetFileRaw, /, \\)
         QMAKE_POST_LINK += cmd /c copy /Y \"$$TargetConfig\" \"$$TargetFile\"
     }
 }

@@ -40,12 +40,16 @@
     <Import Project="D:\cppsoft\vs_demo\llfc_thirdparty.props" />
     <!-- day07 新建的 gRPC 属性表（属性管理器里也能看到） -->
     <Import Project="D:\cppsoft\vs_demo\llfc_grpc.props" />
+    <!-- day09 新建的 hiredis 属性表 -->
+    <Import Project="D:\cppsoft\vs_demo\llfc_redis.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="D:\cppsoft\vs_demo\llfc_thirdparty.props" />
     <!-- day07 新建的 gRPC 属性表（属性管理器里也能看到） -->
     <Import Project="D:\cppsoft\vs_demo\llfc_grpc.props" />
+    <!-- day09 新建的 hiredis 属性表 -->
+    <Import Project="D:\cppsoft\vs_demo\llfc_redis.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -104,6 +108,8 @@
     <ClInclude Include="VerifyGrpcClient.h" />
     <!-- day08：io_context 线程池，提升并发 -->
     <ClInclude Include="AsioIOServicePool.h" />
+    <!-- day09：Redis 连接池 + 操作封装 -->
+    <ClInclude Include="RedisMgr.h" />
     <ClInclude Include="message.grpc.pb.h" />
     <ClInclude Include="message.pb.h" />
   </ItemGroup>
@@ -115,6 +121,51 @@
     <ClCompile Include="ConfigMgr.cpp" />
     <ClCompile Include="VerifyGrpcClient.cpp" />
     <ClCompile Include="AsioIOServicePool.cpp" />
+    <!-- day09：Redis 操作封装 -->
+    <ClCompile Include="RedisMgr.cpp" />
+    <!-- day09：hiredis 1.2.0 源码（D:\cppsoft\hiredis）。
+         这是第三方 C 源码，按原样编译：关掉 /sdl（否则 C4146/C4996 直接升 error）、
+         允许 strdup/stricmp 等 POSIX 名、并静默它自身的类型收窄等警告。 -->
+    <ClCompile Include="D:\cppsoft\hiredis\alloc.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="D:\cppsoft\hiredis\async.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="D:\cppsoft\hiredis\dict.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="D:\cppsoft\hiredis\hiredis.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="D:\cppsoft\hiredis\net.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="D:\cppsoft\hiredis\read.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="D:\cppsoft\hiredis\sds.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="D:\cppsoft\hiredis\sockcompat.c">
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4267;4244;4102;4133;4200;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="message.grpc.pb.cc" />
     <ClCompile Include="message.pb.cc" />
   </ItemGroup>
