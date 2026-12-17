@@ -1,0 +1,17 @@
+{
+  "email": {
+    "user": "",
+    "pass": "",
+    "smtp_host": "smtp.qq.com",
+    "smtp_port": 465
+  },
+  "mysql": {
+    "host": "127.0.0.1",
+    "port": 3306
+  },
+  "redis": {
+    "host": "127.0.0.1",
+    "port": 6380,
+    "passwd": "123456"
+  }
+}

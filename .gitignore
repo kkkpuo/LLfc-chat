@@ -29,4 +29,7 @@ Makefile.*
 *.tmp
 *.bak
 .workbuddy/
-VarifyServer/
+
+# Node (VarifyServer)：只忽略依赖和本地真实配置，源码正常入库
+VarifyServer/node_modules/
+VarifyServer/config.json
