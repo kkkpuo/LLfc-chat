@@ -42,6 +42,8 @@
     <Import Project="D:\cppsoft\vs_demo\llfc_grpc.props" />
     <!-- day09 新建的 hiredis 属性表 -->
     <Import Project="D:\cppsoft\vs_demo\llfc_redis.props" />
+    <!-- day11 新建的 MySQL Connector/C++ 属性表 -->
+    <Import Project="D:\cppsoft\vs_demo\llfc_mysql.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
@@ -50,6 +52,8 @@
     <Import Project="D:\cppsoft\vs_demo\llfc_grpc.props" />
     <!-- day09 新建的 hiredis 属性表 -->
     <Import Project="D:\cppsoft\vs_demo\llfc_redis.props" />
+    <!-- day11 新建的 MySQL Connector/C++ 属性表 -->
+    <Import Project="D:\cppsoft\vs_demo\llfc_mysql.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -77,8 +81,11 @@
     </Link>
     <!-- day07：gRPC 静态库仍动态依赖 zlib.dll，拷到 exe 目录保证 F5 / 双击都能起 -->
     <PostBuildEvent>
-      <Command>copy /Y "$(GrpcRoot)\bin\zlib.dll" "$(OutDir)"</Command>
-      <Message>Copy zlib.dll (gRPC runtime dependency)</Message>
+      <Command>copy /Y "$(GrpcRoot)\bin\zlib.dll" "$(OutDir)"
+copy /Y "$(MysqlConnectorRoot)\lib64\mysqlcppconn-10-vs14.dll" "$(OutDir)"
+copy /Y "$(MysqlConnectorRoot)\lib64\libcrypto-3-x64.dll" "$(OutDir)"
+copy /Y "$(MysqlConnectorRoot)\lib64\libssl-3-x64.dll" "$(OutDir)"</Command>
+      <Message>Copy runtime DLLs (zlib / mysql connector)</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -93,8 +100,11 @@
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
     <PostBuildEvent>
-      <Command>copy /Y "$(GrpcRoot)\bin\zlib.dll" "$(OutDir)"</Command>
-      <Message>Copy zlib.dll (gRPC runtime dependency)</Message>
+      <Command>copy /Y "$(GrpcRoot)\bin\zlib.dll" "$(OutDir)"
+copy /Y "$(MysqlConnectorRoot)\lib64\mysqlcppconn-10-vs14.dll" "$(OutDir)"
+copy /Y "$(MysqlConnectorRoot)\lib64\libcrypto-3-x64.dll" "$(OutDir)"
+copy /Y "$(MysqlConnectorRoot)\lib64\libssl-3-x64.dll" "$(OutDir)"</Command>
+      <Message>Copy runtime DLLs (zlib / mysql connector)</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -110,6 +120,10 @@
     <ClInclude Include="AsioIOServicePool.h" />
     <!-- day09：Redis 连接池 + 操作封装 -->
     <ClInclude Include="RedisMgr.h" />
+    <!-- day11：MySQL 连接池 / DAO / 服务层单例 -->
+    <ClInclude Include="MysqlPool.h" />
+    <ClInclude Include="MysqlDao.h" />
+    <ClInclude Include="MysqlMgr.h" />
     <ClInclude Include="message.grpc.pb.h" />
     <ClInclude Include="message.pb.h" />
   </ItemGroup>
@@ -123,6 +137,9 @@
     <ClCompile Include="AsioIOServicePool.cpp" />
     <!-- day09：Redis 操作封装 -->
     <ClCompile Include="RedisMgr.cpp" />
+    <!-- day11：MySQL DAO + 服务层单例 -->
+    <ClCompile Include="MysqlDao.cpp" />
+    <ClCompile Include="MysqlMgr.cpp" />
     <!-- day09：hiredis 1.2.0 源码（D:\cppsoft\hiredis）。
          这是第三方 C 源码，按原样编译：关掉 /sdl（否则 C4146/C4996 直接升 error）、
          允许 strdup/stricmp 等 POSIX 名、并静默它自身的类型收窄等警告。 -->

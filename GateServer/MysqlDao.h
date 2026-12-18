@@ -1,0 +1,24 @@
+#pragma once
+// ============================================================================
+// day11 · MysqlDao.h —— 数据访问层（DAO）
+//
+// 为什么单独拆一层：LogicSystem（业务逻辑）不该关心「SQL 怎么写、连接怎么借」，
+// 它只想调一个「注册用户」的方法拿到 uid。MysqlDao 就是把
+//   「借连接 → prepareStatement → 执行存储过程 → 取结果 → 还连接」
+// 这些脏活包起来，对上层只暴露 int RegUser(name, email, pwd)。
+// ============================================================================
+#include <memory>
+#include <string>
+#include "MysqlPool.h"
+
+class MysqlDao
+{
+public:
+    MysqlDao();
+    ~MysqlDao();
+    // 返回新用户 uid（>0）；0 表示用户名/邮箱已存在；-1 表示数据库异常或连接失败
+    int RegUser(const std::string& name, const std::string& email, const std::string& pwd);
+
+private:
+    std::unique_ptr<MySqlPool> pool_;
+};

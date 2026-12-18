@@ -4,6 +4,8 @@
 #include "LogicSystem.h"
 #include "HttpConnection.h"   // 回调里要用 connection->_response / _get_params 的完整定义
 #include "VerifyGrpcClient.h" // day07：/get_varifycode 改走 gRPC
+#include "RedisMgr.h"         // day11：注册时校验 redis 里的验证码
+#include "MysqlMgr.h"         // day11：注册用户写入 Mysql
 
 LogicSystem::LogicSystem()
 {
@@ -51,6 +53,74 @@ LogicSystem::LogicSystem()
         message::GetVarifyRsp rsp = VerifyGrpcClient::GetInstance()->GetVarifyCode(email);
         root["error"] = rsp.error();
         root["email"] = src_root["email"];
+        beast::ostream(connection->Response().body()) << root.toStyledString();
+    });
+
+    // day11 · POST /user_register
+    // 客户端「确定」发 {user, email, passwd, confirm, varifycode}。
+    // 校验链路：JSON 合法 → 两次密码一致 → redis 里验证码存在且相等 → 写 Mysql。
+    // 每一步失败都直接回 {error: 对应错误码}，成功回 {error:0, uid, email, user...}。
+    RegPost("/user_register", [](std::shared_ptr<HttpConnection> connection) {
+        auto body_str = beast::buffers_to_string(connection->Request().body().data());
+        std::cout << "receive body is " << body_str << std::endl;
+        connection->Response().set(http::field::content_type, "text/json");
+
+        Json::Value  root;
+        Json::Value  src_root;
+        Json::Reader reader;
+        if (!reader.parse(body_str, src_root)) {
+            std::cout << "Failed to parse JSON data!" << std::endl;
+            root["error"] = ErrorCodes::Error_Json;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        auto email   = src_root["email"].asString();
+        auto name    = src_root["user"].asString();
+        auto pwd     = src_root["passwd"].asString();
+        auto confirm = src_root["confirm"].asString();
+
+        // ① 两次密码一致（客户端已拦一次，服务端必须再校验，不能信客户端）
+        if (pwd != confirm) {
+            std::cout << "password err" << std::endl;
+            root["error"] = ErrorCodes::PasswdErr;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        // ② 先查 redis 中 email 对应的验证码：key 与 VarifyServer 写入时一致（code_ + email）
+        std::string varify_code;
+        bool b_get_varify = RedisMgr::GetInstance()->Get(CODEPREFIX + email, varify_code);
+        if (!b_get_varify) {
+            std::cout << "get varify code expired" << std::endl;
+            root["error"] = ErrorCodes::VarifyExpired;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        // ③ 验证码比对
+        if (varify_code != src_root["varifycode"].asString()) {
+            std::cout << "varify code error" << std::endl;
+            root["error"] = ErrorCodes::VarifyCodeErr;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        // ④ 写入数据库（存储过程内部再查重，返回新 uid / 0 已存在 / -1 数据库异常）
+        int uid = MysqlMgr::GetInstance()->RegUser(name, email, pwd);
+        if (uid == 0 || uid == -1) {
+            std::cout << "user or email exist (or db error), uid=" << uid << std::endl;
+            root["error"] = ErrorCodes::UserExist;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+        root["error"] = ErrorCodes::Success;
+        root["uid"] = uid;
+        root["email"] = email;
+        root["user"] = name;
+        root["passwd"] = pwd;
+        root["confirm"] = confirm;
+        root["varifycode"] = src_root["varifycode"].asString();
         beast::ostream(connection->Response().body()) << root.toStyledString();
     });
 }

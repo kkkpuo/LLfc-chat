@@ -23,6 +23,8 @@ public:
 
 private slots:
     void on_pushButton_Gain_clicked();
+    // day11 · 「确定」按钮：校验输入并发送注册请求
+    void on_pushButton_Verify_clicked();
     // 注册模块 http 响应处理槽
     void slot_reg_mod_finish(ReqId id, QString res, ErrorCodes err);
     void showTip(QString str, bool cof);

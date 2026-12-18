@@ -36,12 +36,19 @@ namespace http  = beast::http;       // from <boost/beast/http.hpp>
 namespace net   = boost::asio;       // from <boost/asio.hpp>
 using tcp       = boost::asio::ip::tcp;  // from <boost/asio/ip/tcp.hpp>
 
+// day11 · 验证码在 redis 里的 key 前缀，必须和 VarifyServer/const.js 的 code_prefix 一致
+#define CODEPREFIX "code_"
+
 // day05 · 业务错误码（写在应答 JSON 的 "error" 字段里，客户端 regist 读取）
-// 注意：和客户端 global.h 里的 ErrorCodes 是两套，各管各的工程。
+// 注意：和客户端 global.h 里的 ErrorCodes 是两套枚举，数值要手动保持一致。
 enum ErrorCodes {
     Success = 0,
-    Error_Json = 1001,  // Json 解析错误
-    RPCFailed = 1002,   // RPC 请求错误（day07 起 gRPC 章节用）
+    Error_Json = 1001,      // Json 解析错误
+    RPCFailed = 1002,       // RPC 请求错误（day07 起 gRPC 章节用）
+    VarifyExpired = 1003,   // day11：redis 里取不到验证码（已过期）
+    VarifyCodeErr = 1004,   // day11：验证码不匹配
+    UserExist = 1005,       // day11：用户名或邮箱已存在
+    PasswdErr = 1006,       // day11：密码与确认密码不一致
 };
 
 // day08 · 配置改为单例：包含 const.h 后直接用 ConfigMgr::Inst()["Section"]["Key"]。
