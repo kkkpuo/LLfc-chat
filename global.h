@@ -30,6 +30,24 @@ enum ErrorCodes {
     PasswdErr = 1006,       // day11：密码与确认密码不一致
 };
 
+// day12 · 输入框校验错误类型：作为「错误提示缓存表」的 key，
+// 某个错误修好后从表里删掉，再显示剩余错误里的第一条
+enum TipErr {
+    TIP_SUCCESS = 0,
+    TIP_EMAIL_ERR = 1,
+    TIP_PWD_ERR = 2,
+    TIP_CONFIRM_ERR = 3,
+    TIP_PWD_CONFIRM = 4,
+    TIP_VARIFY_ERR = 5,
+    TIP_USER_ERR = 6
+};
+
+// day12 · 可点击 Label 的逻辑状态（视觉上的 6 种状态由它嵌套 QSS 的 state 实现）
+enum ClickLbState {
+    Normal = 0,
+    Selected = 1
+};
+
 // 网关地址前缀
 extern QString gate_url_prefix;
 

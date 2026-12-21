@@ -18,6 +18,8 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
     void SlotSwitchReg();
+    // day12 · 从注册界面切回登录界面
+    void SlotSwitchLogin();
 private:
     Ui::MainWindow *ui;
     LoginDialog *_login_dlg;

@@ -5,15 +5,19 @@
 #include <QDebug>
 #include <QJsonDocument>
 #include <QUrl>
+#include <QTimer>
+#include <QRegularExpression>
+#include <QLineEdit>
 
 regist::regist(QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::regist)
+    , _countdown_timer(nullptr)
+    , _countdown(5)
 {
     ui->setupUi(this);
 
-    ui->error_tip->setProperty("state","normal");
-    repolish(ui->error_tip);
+    initUI();
 
     // 连接 http 管理类的注册模块信号，注意 GetInstance 返回的是 shared_ptr
     connect(HttpMgr::GetInstance().get(), &HttpMgr::sig_reg_mod_finish,
@@ -28,50 +32,101 @@ regist::~regist()
     delete ui;
 }
 
-void regist::on_pushButton_Gain_clicked()
+void regist::initUI()
 {
-    auto email = ui->lineEdit_Email->text();
-    // 邮箱地址的正则表达式
-    QRegularExpression regex(R"((\w+)(\.|_)?(\w*)@(\w+)(\.(\w+))+)");
-    bool match = regex.match(email).hasMatch(); // 执行正则表达式匹配
-    if(match){
-        // day05 · 发送 http post 请求获取验证码，地址从 config.ini 读出的 gate_url_prefix 拼接
-        QJsonObject json_obj;
-        json_obj["email"] = email;
-        HttpMgr::GetInstance()->PostHttpReq(QUrl(gate_url_prefix + "/get_varifycode"),
-                                            json_obj, ReqId::ID_GET_VARIFY_CODE,
-                                            Modules::REGISTERMOD);
-    }else{
-        //提示邮箱不正确
-        showTip(tr("邮箱地址不正确"),false);
-    }
+    ui->error_tip->setProperty("state", "normal");
+    repolish(ui->error_tip);
+    ui->error_tip->clear();
+    ui->stackedWidget->setCurrentWidget(ui->page);
+
+    // ---------- day12 · 输入框失焦（编辑完成）后校验，错误进缓存表 ----------
+    connect(ui->lineEdit_User, &QLineEdit::editingFinished, this, [this]() {
+        checkUserValid();
+    });
+    connect(ui->lineEdit_Email, &QLineEdit::editingFinished, this, [this]() {
+        checkEmailValid();
+    });
+    connect(ui->lineEdit_Pwd, &QLineEdit::editingFinished, this, [this]() {
+        checkPassValid();
+    });
+    connect(ui->lineEdit_RePwd, &QLineEdit::editingFinished, this, [this]() {
+        checkConfirmValid();
+    });
+    connect(ui->lineEdit_Verification, &QLineEdit::editingFinished, this, [this]() {
+        checkVarifyValid();
+    });
+
+    // ---------- day12 · 密码显隐：ClickedLabel 六种状态 ----------
+    ui->pass_visible->setCursor(Qt::PointingHandCursor);
+    ui->confirm_visible->setCursor(Qt::PointingHandCursor);
+
+    ui->pass_visible->SetState("unvisible", "unvisible_hover", "", "visible",
+                               "visible_hover", "");
+    ui->confirm_visible->SetState("unvisible", "unvisible_hover", "", "visible",
+                                  "visible_hover", "");
+
+    connect(ui->pass_visible, &ClickedLabel::clicked, this, [this]() {
+        auto state = ui->pass_visible->GetCurState();
+        if (state == ClickLbState::Normal) {
+            ui->lineEdit_Pwd->setEchoMode(QLineEdit::Password);
+        } else {
+            ui->lineEdit_Pwd->setEchoMode(QLineEdit::Normal);
+        }
+    });
+    connect(ui->confirm_visible, &ClickedLabel::clicked, this, [this]() {
+        auto state = ui->confirm_visible->GetCurState();
+        if (state == ClickLbState::Normal) {
+            ui->lineEdit_RePwd->setEchoMode(QLineEdit::Password);
+        } else {
+            ui->lineEdit_RePwd->setEchoMode(QLineEdit::Normal);
+        }
+    });
+
+    // ---------- day12 · 注册成功页的倒计时 ----------
+    _countdown_timer = new QTimer(this);
+    connect(_countdown_timer, &QTimer::timeout, this, [this]() {
+        if (_countdown <= 1) {
+            _countdown_timer->stop();
+            _countdown = 0;
+            emit sigSwitchLogin();
+            return;
+        }
+        --_countdown;
+        updateCountdownTip();
+    });
 }
 
-// day11 · 注册「确定」按钮：先在客户端做一轮非空/一致性校验，通过后发 /user_register
+// day12 · 获取验证码按钮：先校验邮箱，再发 /get_varifycode
+void regist::on_pushButton_Gain_clicked()
+{
+    if (!checkEmailValid()) {
+        return;
+    }
+    auto email = ui->lineEdit_Email->text();
+    // day05 · 发送 http post 请求获取验证码，地址从 config.ini 读出的 gate_url_prefix 拼接
+    QJsonObject json_obj;
+    json_obj["email"] = email;
+    HttpMgr::GetInstance()->PostHttpReq(QUrl(gate_url_prefix + "/get_varifycode"),
+                                        json_obj, ReqId::ID_GET_VARIFY_CODE,
+                                        Modules::REGISTERMOD);
+}
+
+// day11 · 注册「确定」按钮：day12 起改为依次校验所有输入框，全部通过才发 /user_register
 void regist::on_pushButton_Verify_clicked()
 {
-    if (ui->lineEdit_User->text() == "") {
-        showTip(tr("用户名不能为空"), false);
+    if (!checkUserValid()) {
         return;
     }
-    if (ui->lineEdit_Email->text() == "") {
-        showTip(tr("邮箱不能为空"), false);
+    if (!checkEmailValid()) {
         return;
     }
-    if (ui->lineEdit_Pwd->text() == "") {
-        showTip(tr("密码不能为空"), false);
+    if (!checkPassValid()) {
         return;
     }
-    if (ui->lineEdit_RePwd->text() == "") {
-        showTip(tr("确认密码不能为空"), false);
+    if (!checkConfirmValid()) {
         return;
     }
-    if (ui->lineEdit_RePwd->text() != ui->lineEdit_Pwd->text()) {
-        showTip(tr("密码和确认密码不匹配"), false);
-        return;
-    }
-    if (ui->lineEdit_Verification->text() == "") {
-        showTip(tr("验证码不能为空"), false);
+    if (!checkVarifyValid()) {
         return;
     }
 
@@ -85,6 +140,19 @@ void regist::on_pushButton_Verify_clicked()
     HttpMgr::GetInstance()->PostHttpReq(QUrl(gate_url_prefix + "/user_register"),
                                         json_obj, ReqId::ID_REG_USER,
                                         Modules::REGISTERMOD);
+}
+
+// day12 · 取消 / 成功页返回按钮：停掉倒计时并切回登录
+void regist::on_pushButton_Cancel_clicked()
+{
+    _countdown_timer->stop();
+    emit sigSwitchLogin();
+}
+
+void regist::on_return_btn_clicked()
+{
+    _countdown_timer->stop();
+    emit sigSwitchLogin();
 }
 
 void regist::showTip(QString str, bool cof)
@@ -101,6 +169,111 @@ void regist::showTip(QString str, bool cof)
     repolish(ui->error_tip);
 }
 
+// ---------- day12 · 错误提示缓存：加一条 / 删一条，每次只显示一条 ----------
+void regist::AddTipErr(TipErr te, QString tips)
+{
+    _tip_errs[te] = tips;
+    showTip(tips, false);
+}
+
+void regist::DelTipErr(TipErr te)
+{
+    _tip_errs.remove(te);
+    if (_tip_errs.empty()) {
+        ui->error_tip->clear();
+        return;
+    }
+    showTip(_tip_errs.first(), false);
+}
+
+bool regist::checkUserValid()
+{
+    if (ui->lineEdit_User->text() == "") {
+        AddTipErr(TipErr::TIP_USER_ERR, tr("用户名不能为空"));
+        return false;
+    }
+    DelTipErr(TipErr::TIP_USER_ERR);
+    return true;
+}
+
+bool regist::checkEmailValid()
+{
+    // 验证邮箱的地址正则表达式
+    auto email = ui->lineEdit_Email->text();
+    QRegularExpression regex(R"((\w+)(\.|_)?(\w*)@(\w+)(\.(\w+))+)");
+    bool match = regex.match(email).hasMatch();
+    if (!match) {
+        AddTipErr(TipErr::TIP_EMAIL_ERR, tr("邮箱地址不正确"));
+        return false;
+    }
+    DelTipErr(TipErr::TIP_EMAIL_ERR);
+    return true;
+}
+
+bool regist::checkPassValid()
+{
+    auto pass = ui->lineEdit_Pwd->text();
+    if (pass.length() < 6 || pass.length() > 15) {
+        AddTipErr(TipErr::TIP_PWD_ERR, tr("密码长度应为6~15"));
+        return false;
+    }
+
+    // 只允许字母、数字和特定特殊字符，长度 6~15
+    QRegularExpression regExp("^[a-zA-Z0-9!@#$%^&*]{6,15}$");
+    bool match = regExp.match(pass).hasMatch();
+    if (!match) {
+        AddTipErr(TipErr::TIP_PWD_ERR, tr("不能包含非法字符"));
+        return false;
+    }
+
+    DelTipErr(TipErr::TIP_PWD_ERR);
+    return true;
+}
+
+bool regist::checkConfirmValid()
+{
+    auto pwd = ui->lineEdit_Pwd->text();
+    auto confirm = ui->lineEdit_RePwd->text();
+    if (confirm.isEmpty()) {
+        AddTipErr(TipErr::TIP_CONFIRM_ERR, tr("确认密码不能为空"));
+        return false;
+    }
+    if (confirm != pwd) {
+        AddTipErr(TipErr::TIP_PWD_CONFIRM, tr("密码和确认密码不匹配"));
+        return false;
+    }
+    DelTipErr(TipErr::TIP_CONFIRM_ERR);
+    DelTipErr(TipErr::TIP_PWD_CONFIRM);
+    return true;
+}
+
+bool regist::checkVarifyValid()
+{
+    auto code = ui->lineEdit_Verification->text();
+    if (code.isEmpty()) {
+        AddTipErr(TipErr::TIP_VARIFY_ERR, tr("验证码不能为空"));
+        return false;
+    }
+    DelTipErr(TipErr::TIP_VARIFY_ERR);
+    return true;
+}
+
+// ---------- day12 · 注册成功页切换与倒计时 ----------
+void regist::updateCountdownTip()
+{
+    auto str = QString("注册成功，%1 s后返回登录").arg(_countdown);
+    ui->tip_lb->setText(str);
+}
+
+void regist::ChangeTipPage()
+{
+    _countdown_timer->stop();
+    _countdown = 5;
+    updateCountdownTip();
+    ui->stackedWidget->setCurrentWidget(ui->page_2);
+    _countdown_timer->start(1000);
+}
+
 void regist::initHttpHandlers()
 {
     // 注册获取验证码回包的处理逻辑
@@ -115,7 +288,7 @@ void regist::initHttpHandlers()
         qDebug()<< "email is " << email ;
     });
 
-    // day11 · 注册用户回包的处理逻辑
+    // day11 · 注册用户回包的处理逻辑；day12 起成功后切到成功提示页
     _handlers.insert(ReqId::ID_REG_USER, [this](const QJsonObject &jsonObj){
         int error = jsonObj["error"].toInt();
         if(error != ErrorCodes::SUCCESS){
@@ -142,6 +315,7 @@ void regist::initHttpHandlers()
         auto email = jsonObj["email"].toString();
         showTip(tr("用户注册成功"), true);
         qDebug() << "email is " << email << ", uid is " << jsonObj["uid"].toInt();
+        ChangeTipPage();
     });
 }
 

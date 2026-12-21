@@ -8,3 +8,43 @@ background-color:rgb(255,255,255)
 #error_tip[state='err']{
    color: red;
 }
+
+/* day12 · 密码显隐 ClickedLabel：普通/选中 × 默认/悬浮 四张图
+   （tutorial 用 border-image: url(:/res/xxx.png)，本工程资源前缀是 /，故为 :/image/） */
+#pass_visible[state='unvisible']{
+   border-image: url(:/image/unvisible.png);
+}
+
+#pass_visible[state='unvisible_hover']{
+   border-image: url(:/image/unvisible_hover.png);
+}
+
+#pass_visible[state='visible']{
+   border-image: url(:/image/visible.png);
+}
+
+#pass_visible[state='visible_hover']{
+   border-image: url(:/image/visible_hover.png);
+}
+
+#confirm_visible[state='unvisible']{
+   border-image: url(:/image/unvisible.png);
+}
+
+#confirm_visible[state='unvisible_hover']{
+   border-image: url(:/image/unvisible_hover.png);
+}
+
+#confirm_visible[state='visible']{
+   border-image: url(:/image/visible.png);
+}
+
+#confirm_visible[state='visible_hover']{
+   border-image: url(:/image/visible_hover.png);
+}
+
+/* day12 · 注册成功提示页文字 */
+#tip_lb{
+   font-size: 16px;
+   color: green;
+}

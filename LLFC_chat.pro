@@ -13,20 +13,24 @@ RC_ICONS = qq.ico
 # 也让下面 config.ini 的拷贝脚本源/目标路径一致）。
 DESTDIR = $${PWD}
 SOURCES += \
+    clickedlabel.cpp \
     global.cpp \
     httpmgr.cpp \
     logindialog.cpp \
     main.cpp \
     mainwindow.cpp \
-    regist.cpp
+    regist.cpp \
+    timerbtn.cpp
 
 HEADERS += \
+    clickedlabel.h \
     global.h \
     httpmgr.h \
     logindialog.h \
     mainwindow.h \
     regist.h \
-    singleton.h
+    singleton.h \
+    timerbtn.h
 
 FORMS += \
     logindialog.ui \
