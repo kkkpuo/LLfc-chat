@@ -133,7 +133,7 @@
         </spacer>
        </item>
        <item>
-        <widget class="QLabel" name="label_forget">
+        <widget class="ClickedLabel" name="label_forget">
          <property name="text">
           <string>忘记密码</string>
          </property>
@@ -245,6 +245,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>ClickedLabel</class>
+   <extends>QLabel</extends>
+   <header>clickedlabel.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

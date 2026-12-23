@@ -49,6 +49,8 @@ enum ErrorCodes {
     VarifyCodeErr = 1004,   // day11：验证码不匹配
     UserExist = 1005,       // day11：用户名或邮箱已存在
     PasswdErr = 1006,       // day11：密码与确认密码不一致
+    EmailNotMatch = 1007,   // day13：用户名与邮箱不匹配
+    PasswdUpFailed = 1008,  // day13：更新密码失败
 };
 
 // day08 · 配置改为单例：包含 const.h 后直接用 ConfigMgr::Inst()["Section"]["Key"]。

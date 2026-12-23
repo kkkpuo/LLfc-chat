@@ -123,6 +123,71 @@ LogicSystem::LogicSystem()
         root["varifycode"] = src_root["varifycode"].asString();
         beast::ostream(connection->Response().body()) << root.toStyledString();
     });
+
+    // day13 · POST /reset_pwd
+    // 客户端重置界面「确定」发 {user, email, passwd, varifycode}。
+    // 校验链路：JSON 合法 → redis 里验证码存在且相等 → user 表里 name/email 匹配 → 更新密码。
+    RegPost("/reset_pwd", [](std::shared_ptr<HttpConnection> connection) {
+        auto body_str = beast::buffers_to_string(connection->Request().body().data());
+        std::cout << "receive body is " << body_str << std::endl;
+        connection->Response().set(http::field::content_type, "text/json");
+
+        Json::Value  root;
+        Json::Value  src_root;
+        Json::Reader reader;
+        if (!reader.parse(body_str, src_root)) {
+            std::cout << "Failed to parse JSON data!" << std::endl;
+            root["error"] = ErrorCodes::Error_Json;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        auto email = src_root["email"].asString();
+        auto name  = src_root["user"].asString();
+        auto pwd   = src_root["passwd"].asString();
+
+        // ① 查 redis 中 email 对应的验证码
+        std::string varify_code;
+        bool b_get_varify = RedisMgr::GetInstance()->Get(CODEPREFIX + email, varify_code);
+        if (!b_get_varify) {
+            std::cout << "get varify code expired" << std::endl;
+            root["error"] = ErrorCodes::VarifyExpired;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        // ② 验证码比对
+        if (varify_code != src_root["varifycode"].asString()) {
+            std::cout << "varify code error" << std::endl;
+            root["error"] = ErrorCodes::VarifyCodeErr;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        // ③ 用户名和邮箱是否匹配
+        if (!MysqlMgr::GetInstance()->CheckEmail(name, email)) {
+            std::cout << "user email not match" << std::endl;
+            root["error"] = ErrorCodes::EmailNotMatch;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        // ④ 更新密码
+        if (!MysqlMgr::GetInstance()->UpdatePwd(name, pwd)) {
+            std::cout << "update pwd failed" << std::endl;
+            root["error"] = ErrorCodes::PasswdUpFailed;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        std::cout << "succeed to update password" << std::endl;
+        root["error"] = ErrorCodes::Success;
+        root["email"] = email;
+        root["user"] = name;
+        root["passwd"] = pwd;
+        root["varifycode"] = src_root["varifycode"].asString();
+        beast::ostream(connection->Response().body()) << root.toStyledString();
+    });
 }
 
 LogicSystem::~LogicSystem() = default;

@@ -19,6 +19,11 @@ public:
     // 返回新用户 uid（>0）；0 表示用户名/邮箱已存在；-1 表示数据库异常或连接失败
     int RegUser(const std::string& name, const std::string& email, const std::string& pwd);
 
+    // day13 · 校验用户名与邮箱是否匹配：查不到该用户 / 邮箱不一致都返回 false
+    bool CheckEmail(const std::string& name, const std::string& email);
+    // day13 · 按用户名更新密码：更新成功返回 true
+    bool UpdatePwd(const std::string& name, const std::string& newpwd);
+
 private:
     std::unique_ptr<MySqlPool> pool_;
 };

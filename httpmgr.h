@@ -35,6 +35,8 @@ signals:
     void sig_http_finish(ReqId id, QString res, ErrorCodes err, Modules mod);
     // 注册模块专用信号
     void sig_reg_mod_finish(ReqId id, QString res, ErrorCodes err);
+    // day13 · 重置密码模块专用信号
+    void sig_reset_mod_finish(ReqId id, QString res, ErrorCodes err);
 };
 
 #endif // HTTPMGR_H

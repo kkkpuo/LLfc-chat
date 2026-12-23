@@ -11,11 +11,13 @@ extern std::function<void(QWidget *)> repolish;
 enum ReqId {
     ID_GET_VARIFY_CODE = 1001, // 获取验证码
     ID_REG_USER = 1002,        // 注册用户
+    ID_RESET_PWD = 1003,       // day13 · 重置密码
 };
 
 // 模块号，用于区分请求来自哪个模块
 enum Modules {
     REGISTERMOD = 0,
+    RESETMOD = 1,              // day13 · 重置密码模块
 };
 
 // 错误码（数值与服务端 GateServer/const.h 的 ErrorCodes 手动保持一致）
@@ -28,6 +30,8 @@ enum ErrorCodes {
     VarifyCodeErr = 1004,   // day11：验证码错误
     UserExist = 1005,       // day11：用户名或邮箱已存在
     PasswdErr = 1006,       // day11：密码与确认密码不一致
+    EmailNotMatch = 1007,   // day13：用户名与邮箱不匹配
+    PasswdUpFailed = 1008,  // day13：更新密码失败
 };
 
 // day12 · 输入框校验错误类型：作为「错误提示缓存表」的 key，

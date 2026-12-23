@@ -48,3 +48,29 @@ background-color:rgb(255,255,255)
    font-size: 16px;
    color: green;
 }
+
+/* day13 · 重置界面的错误提示（对象名 err_tip，与注册的 error_tip 区分） */
+#err_tip[state='normal']{
+   color: green;
+}
+
+#err_tip[state='err']{
+   color: red;
+}
+
+/* day13 · 登录界面「忘记密码」ClickedLabel 的 normal/hover/selected 状态 */
+#label_forget[state='normal']{
+   color: rgb(0, 0, 0);
+}
+
+#label_forget[state='hover']{
+   color: rgb(0, 120, 215);
+}
+
+#label_forget[state='selected']{
+   color: rgb(0, 120, 215);
+}
+
+#label_forget[state='selected_hover']{
+   color: rgb(0, 170, 255);
+}
