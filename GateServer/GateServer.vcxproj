@@ -116,6 +116,7 @@ copy /Y "$(MysqlConnectorRoot)\lib64\libssl-3-x64.dll" "$(OutDir)"</Command>
     <!-- day07：配置管理 + gRPC 客户端 + protoc 生成的头文件 -->
     <ClInclude Include="ConfigMgr.h" />
     <ClInclude Include="VerifyGrpcClient.h" />
+    <ClInclude Include="StatusGrpcClient.h" />
     <!-- day08：io_context 线程池，提升并发 -->
     <ClInclude Include="AsioIOServicePool.h" />
     <!-- day09：Redis 连接池 + 操作封装 -->
@@ -134,6 +135,7 @@ copy /Y "$(MysqlConnectorRoot)\lib64\libssl-3-x64.dll" "$(OutDir)"</Command>
     <ClCompile Include="LogicSystem.cpp" />
     <ClCompile Include="ConfigMgr.cpp" />
     <ClCompile Include="VerifyGrpcClient.cpp" />
+    <ClCompile Include="StatusGrpcClient.cpp" />
     <ClCompile Include="AsioIOServicePool.cpp" />
     <!-- day09：Redis 操作封装 -->
     <ClCompile Include="RedisMgr.cpp" />

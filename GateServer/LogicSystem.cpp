@@ -6,6 +6,7 @@
 #include "VerifyGrpcClient.h" // day07：/get_varifycode 改走 gRPC
 #include "RedisMgr.h"         // day11：注册时校验 redis 里的验证码
 #include "MysqlMgr.h"         // day11：注册用户写入 Mysql
+#include "StatusGrpcClient.h"  // day14：登录后向 StatusServer 要聊天服务器地址与 token
 
 LogicSystem::LogicSystem()
 {
@@ -77,8 +78,9 @@ LogicSystem::LogicSystem()
 
         auto email   = src_root["email"].asString();
         auto name    = src_root["user"].asString();
-        auto pwd     = src_root["passwd"].asString();
-        auto confirm = src_root["confirm"].asString();
+        // day14：客户端密码经 xorString 异或，服务端解码回明文再比对/入库
+        auto pwd     = XorDecodePwd(src_root["passwd"].asString());
+        auto confirm = XorDecodePwd(src_root["confirm"].asString());
 
         // ① 两次密码一致（客户端已拦一次，服务端必须再校验，不能信客户端）
         if (pwd != confirm) {
@@ -144,7 +146,7 @@ LogicSystem::LogicSystem()
 
         auto email = src_root["email"].asString();
         auto name  = src_root["user"].asString();
-        auto pwd   = src_root["passwd"].asString();
+        auto pwd   = XorDecodePwd(src_root["passwd"].asString());
 
         // ① 查 redis 中 email 对应的验证码
         std::string varify_code;
@@ -186,6 +188,53 @@ LogicSystem::LogicSystem()
         root["user"] = name;
         root["passwd"] = pwd;
         root["varifycode"] = src_root["varifycode"].asString();
+        beast::ostream(connection->Response().body()) << root.toStyledString();
+    });
+
+    // day14 · POST /user_login
+    // 客户端登录发 {user, passwd}；校验链路：JSON 合法 → 查库比对密码 →
+    // gRPC 调 StatusServer 拿一台 ChatServer 的 host/port/token → 回给客户端。
+    RegPost("/user_login", [](std::shared_ptr<HttpConnection> connection) {
+        auto body_str = beast::buffers_to_string(connection->Request().body().data());
+        std::cout << "receive body is " << body_str << std::endl;
+        connection->Response().set(http::field::content_type, "text/json");
+
+        Json::Value  root;
+        Json::Value  src_root;
+        Json::Reader reader;
+        if (!reader.parse(body_str, src_root)) {
+            std::cout << "Failed to parse JSON data!" << std::endl;
+            root["error"] = ErrorCodes::Error_Json;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        auto name = src_root["user"].asString();
+        auto pwd  = XorDecodePwd(src_root["passwd"].asString());
+
+        UserInfo userInfo;
+        if (!MysqlMgr::GetInstance()->CheckPwd(name, pwd, userInfo)) {
+            std::cout << "user pwd not match" << std::endl;
+            root["error"] = ErrorCodes::PasswdInvalid;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        auto reply = StatusGrpcClient::GetInstance()->GetChatServer(userInfo.uid);
+        if (reply.error()) {
+            std::cout << "grpc get chat server failed, error is " << reply.error() << std::endl;
+            root["error"] = ErrorCodes::RPCFailed;
+            beast::ostream(connection->Response().body()) << root.toStyledString();
+            return;
+        }
+
+        std::cout << "succeed to load userinfo uid is " << userInfo.uid << std::endl;
+        root["error"] = ErrorCodes::Success;
+        root["user"] = name;
+        root["uid"] = userInfo.uid;
+        root["token"] = reply.token();
+        root["host"] = reply.host();
+        root["port"] = reply.port();
         beast::ostream(connection->Response().body()) << root.toStyledString();
     });
 }

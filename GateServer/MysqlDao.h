@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 #include "MysqlPool.h"
+#include "const.h"
 
 class MysqlDao
 {
@@ -23,6 +24,8 @@ public:
     bool CheckEmail(const std::string& name, const std::string& email);
     // day13 · 按用户名更新密码：更新成功返回 true
     bool UpdatePwd(const std::string& name, const std::string& newpwd);
+    // day14 · 按用户名查密码并比对，成功时把 uid/name/email/pwd 填进 userInfo
+    bool CheckPwd(const std::string& name, const std::string& pwd, UserInfo& userInfo);
 
 private:
     std::unique_ptr<MySqlPool> pool_;

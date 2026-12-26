@@ -55,4 +55,8 @@ void HttpMgr::slot_http_finish(ReqId id, QString res, ErrorCodes err, Modules mo
         // day13 · 发送重置密码模块响应信号
         emit sig_reset_mod_finish(id, res, err);
     }
+    else if (mod == Modules::LOGINMOD) {
+        // day14 · 发送登录模块响应信号
+        emit sig_login_mod_finish(id, res, err);
+    }
 }

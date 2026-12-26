@@ -18,6 +18,8 @@ public:
     // day13 · 重置密码用
     bool CheckEmail(const std::string& name, const std::string& email);
     bool UpdatePwd(const std::string& name, const std::string& pwd);
+    // day14 · 登录校验
+    bool CheckPwd(const std::string& name, const std::string& pwd, UserInfo& userInfo);
 private:
     MysqlMgr();
     MysqlDao _dao;

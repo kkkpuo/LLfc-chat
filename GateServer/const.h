@@ -51,7 +51,30 @@ enum ErrorCodes {
     PasswdErr = 1006,       // day11：密码与确认密码不一致
     EmailNotMatch = 1007,   // day13：用户名与邮箱不匹配
     PasswdUpFailed = 1008,  // day13：更新密码失败
+    PasswdInvalid = 1009,   // day14：用户名或密码错误
 };
+
+// day14 · 登录时从数据库查出的用户信息
+struct UserInfo {
+    int uid = 0;
+    std::string name;
+    std::string email;
+    std::string pwd;
+};
+
+// day14 · 与客户端 global.cpp 的 xorString 对称：按字符串长度取模 255 作为密钥逐字节异或。
+// 客户端发出前加密，服务端收到后解码还原成明文再入库/比对，保证既有库里的明文账号仍可登录。
+inline std::string XorDecodePwd(const std::string& input) {
+    if (input.empty()) {
+        return input;
+    }
+    std::string out = input;
+    const unsigned char key = static_cast<unsigned char>(out.size() % 255);
+    for (char& ch : out) {
+        ch = static_cast<char>(static_cast<unsigned char>(ch) ^ key);
+    }
+    return out;
+}
 
 // day08 · 配置改为单例：包含 const.h 后直接用 ConfigMgr::Inst()["Section"]["Key"]。
 // （day07 的全局 gCfgMgr 已删除；Inst() 内部静态局部变量保证只读一次 ini。）

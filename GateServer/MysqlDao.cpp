@@ -122,3 +122,44 @@ bool MysqlDao::UpdatePwd(const std::string& name, const std::string& newpwd)
         return false;
     }
 }
+
+
+// day14 · 登录校验：SELECT uid, email, pwd FROM user WHERE name = ?
+// 先取出整行，再归还连接（不要拿 ResultSet 时还连接）；查无此用户或密码不一致返回 false
+bool MysqlDao::CheckPwd(const std::string& name, const std::string& pwd, UserInfo& userInfo)
+{
+    auto con = pool_->getConnection();
+    if (con == nullptr) {
+        return false;
+    }
+    try {
+        std::unique_ptr<sql::PreparedStatement> pstmt(
+            con->prepareStatement("SELECT uid, email, pwd FROM user WHERE name = ?"));
+        pstmt->setString(1, name);
+
+        std::unique_ptr<sql::ResultSet> res(pstmt->executeQuery());
+        bool found = false;
+        std::string origin_pwd;
+        if (res->next()) {
+            found = true;
+            userInfo.uid = res->getInt("uid");
+            userInfo.email = res->getString("email");
+            origin_pwd = res->getString("pwd");
+        }
+        pool_->returnConnection(std::move(con));
+
+        if (!found || pwd != origin_pwd) {
+            return false;
+        }
+        userInfo.name = name;
+        userInfo.pwd = origin_pwd;
+        return true;
+    }
+    catch (sql::SQLException& e) {
+        pool_->returnConnection(std::move(con));
+        std::cerr << "SQLException: " << e.what()
+                  << " (MySQL error code: " << e.getErrorCode()
+                  << ", SQLState: " << e.getSQLState() << ")" << std::endl;
+        return false;
+    }
+}

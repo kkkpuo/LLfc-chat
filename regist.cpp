@@ -134,8 +134,8 @@ void regist::on_pushButton_Verify_clicked()
     QJsonObject json_obj;
     json_obj["user"] = ui->lineEdit_User->text();
     json_obj["email"] = ui->lineEdit_Email->text();
-    json_obj["passwd"] = ui->lineEdit_Pwd->text();
-    json_obj["confirm"] = ui->lineEdit_RePwd->text();
+    json_obj["passwd"] = xorString(ui->lineEdit_Pwd->text());
+    json_obj["confirm"] = xorString(ui->lineEdit_RePwd->text());
     json_obj["varifycode"] = ui->lineEdit_Verification->text();
     HttpMgr::GetInstance()->PostHttpReq(QUrl(gate_url_prefix + "/user_register"),
                                         json_obj, ReqId::ID_REG_USER,
