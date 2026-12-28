@@ -21,6 +21,7 @@ SOURCES += \
     mainwindow.cpp \
     regist.cpp \
     resetdialog.cpp \
+    tcpMgr.cpp \
     timerbtn.cpp
 
 HEADERS += \
@@ -32,6 +33,7 @@ HEADERS += \
     regist.h \
     resetdialog.h \
     singleton.h \
+    tcpMgr.h \
     timerbtn.h
 
 FORMS += \
